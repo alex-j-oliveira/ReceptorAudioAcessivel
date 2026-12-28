@@ -1,5 +1,5 @@
 Receptor de Áudio Bluetooth - Acessível
-Versão 0.1.16
+Versão 0.1.17
 Criado por Alex Oliveira
 Leia-me - Como instalar e usar
 
@@ -12,6 +12,9 @@ Não precisa de internet para usar, só para baixar.
 Aviso importante: o áudio pode ficar mudo ao conectar
 Às vezes o programa diz que conectou, por exemplo "iPhone conectado", mas o som não sai nas caixas do computador. Isso acontece porque o Windows deixa presa a sessão de áudio antiga, e a conexão nova agarra essa sessão velha. É um problema conhecido do Windows, não é o celular.
 O que fazer: pressione Alt mais E para Reconectar. Geralmente o som volta na segunda ou terceira tentativa. Se mesmo assim não voltar, desligue o Bluetooth e ligue de novo em Configurações, Bluetooth e dispositivos, no Windows, e conecte de novo. Estamos trabalhando para resolver isso, e quando sair a correção o programa vai avisar sozinho, pela atualização automática.
+
+O que mudou na versão 0.1.17
+Corrigido: a atualização automática não funcionava. O programa passava o endereço da pasta com uma aspa no fim, e o ajudante parava com erro de sintaxe. Agora o endereço é passado do jeito certo, o ajudante não tenta mais trocar os próprios arquivos, e o programa abre de novo mesmo se algum arquivo falhar. Importante: quem está na 0.1.16 precisa instalar a 0.1.17 extraindo o ZIP por cima da pasta do programa, porque o atualizador quebrado da 0.1.16 não consegue trazer ela sozinho. A partir da 0.1.17, a atualização automática volta a funcionar.
 
 O que mudou na versão 0.1.16
 Corrigido: antes de conectar, o programa agora busca o ponto de áudio atual do aparelho direto no Windows, em vez de usar só o ponto guardado na lista de quando abriu. O ponto guardado pode ser o da sessão antiga, que o Windows deixou para trás.
@@ -120,6 +123,6 @@ Problemas comuns
 - Conectou, mas não sai som: pressione Alt mais E para Reconectar, duas ou três vezes se precisar, geralmente o som volta na segunda ou terceira tentativa. Se não voltar, desligue e ligue o Bluetooth em Configurações, Bluetooth e dispositivos, no Windows, e conecte de novo. Confira também o volume do celular e do computador.
 - O Windows mostrou "O Windows protegeu o PC": clique em "Mais informações" e depois em "Executar mesmo assim".
 
-Versão 0.1.16, 28 de dezembro de 2026.
+Versão 0.1.17, 28 de dezembro de 2026.
 Criado por Alex Oliveira.
 Programa gratuito, feito para a comunidade de pessoas cegas e com baixa visão.

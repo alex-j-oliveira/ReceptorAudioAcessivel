@@ -1,5 +1,5 @@
 Receptor de Áudio Bluetooth - Acessível
-Versão 0.1.11
+Versão 0.1.16
 Criado por Alex Oliveira
 Leia-me - Como instalar e usar
 
@@ -9,6 +9,25 @@ Você pareia o celular com o computador, conecta no programa, toca uma música n
 Ele foi feito para ser usado com leitor de tela: NVDA, JAWS e Narrador do Windows.
 Não precisa de internet para usar, só para baixar.
 
+Aviso importante: o áudio pode ficar mudo ao conectar
+Às vezes o programa diz que conectou, por exemplo "iPhone conectado", mas o som não sai nas caixas do computador. Isso acontece porque o Windows deixa presa a sessão de áudio antiga, e a conexão nova agarra essa sessão velha. É um problema conhecido do Windows, não é o celular.
+O que fazer: pressione Alt mais E para Reconectar. Geralmente o som volta na segunda ou terceira tentativa. Se mesmo assim não voltar, desligue o Bluetooth e ligue de novo em Configurações, Bluetooth e dispositivos, no Windows, e conecte de novo. Estamos trabalhando para resolver isso, e quando sair a correção o programa vai avisar sozinho, pela atualização automática.
+
+O que mudou na versão 0.1.16
+Corrigido: antes de conectar, o programa agora busca o ponto de áudio atual do aparelho direto no Windows, em vez de usar só o ponto guardado na lista de quando abriu. O ponto guardado pode ser o da sessão antiga, que o Windows deixou para trás.
+
+O que mudou na versão 0.1.15
+Corrigido: ao conectar, o programa agora conecta uma vez só, sem fechar e abrir de novo por dentro, e a espera voltou a ser a simples de 2 segundos depois de desconectar, porque a espera pelo sinal de fechamento deixava tudo lento e não resolvia o mudo. O status continua sendo anunciado pelo leitor de tela com a mensagem completa.
+
+O que mudou na versão 0.1.14
+Corrigido: o áudio ainda podia ficar mudo ao reconectar, porque o programa esperava um tempo fixo depois de desconectar, e o tempo que o Windows leva para desfazer a sessão varia. Agora ele espera o sinal de verdade de que a sessão terminou, antes de conectar de novo. O status agora também é anunciado pelo leitor de tela com a mensagem completa.
+
+O que mudou na versão 0.1.13
+Novidade: atualização automática. Ao abrir, o programa olha no GitHub se saiu uma versão nova e pergunta antes de baixar qualquer coisa. Se você aceitar, ele baixa só os arquivos do programa (nunca o instalador do .NET), troca os arquivos e abre o programa de novo, sozinho. Suas configurações não se perdem.
+
+O que mudou na versão 0.1.12
+Corrigido: o áudio ainda podia ficar mudo ao conectar de novo. Agora, ao conectar, o programa espera um momento também entre fechar a primeira conexão e abrir a segunda, para não agarrar o ponto de áudio velho.
+
 O que mudou na versão 0.1.11
 Corrigido: ao fechar o programa com o celular conectado, ou ao pressionar Reconectar (Alt+E), o áudio podia ficar mudo ao conectar de novo. Agora o programa espera um momento depois de desconectar, antes de conectar de novo, e também espera um momento ao fechar com o celular conectado, antes de sair. Se pressionar Reconectar enquanto o programa já estiver conectando, ele avisa "Já estou conectando" em vez de não fazer nada.
 
@@ -16,7 +35,7 @@ O que vem dentro desta pasta?
 1. ReceptorAudioAcessivel.exe - É o programa. Clique duas vezes nele para abrir.
 2. Leia-me.txt - Este arquivo, com as instruções.
 3. windowsdesktop-runtime-8.0.34-win-x64.exe - É o instalador do .NET Desktop Runtime 8, da Microsoft. Ele é necessário para o programa rodar. Você só precisa instalar uma vez. Se o seu computador já tiver o .NET 8 instalado, pode pular o passo 1.
-4. Outros arquivos pequenos, com o mesmo nome do programa. Não apague nenhum deles, eles fazem parte do programa.
+4. Atualizador.exe e outros arquivos pequenos, com o mesmo nome do programa. O Atualizador.exe é o programa ajudante que troca os arquivos quando há uma atualização. Não apague nenhum deles, eles fazem parte do programa.
 
 Requisitos
 - Windows 10, versão 2004 ou mais nova, ou Windows 11.
@@ -68,12 +87,13 @@ Atalhos do teclado
 
 Botão Reconectar, Alt mais E
 Use este botão quando o áudio ficar mudo, sem precisar reiniciar o Bluetooth.
-Ele desconecta e conecta de novo ao celular escolhido, e já faz a correção de fechar e abrir a conexão uma vez, para o som voltar direto.
+Ele desconecta e conecta de novo ao celular escolhido. Se o áudio continuar mudo, pressione de novo: geralmente o som volta na segunda ou terceira tentativa.
 É a mesma coisa que dar Enter na lista, só que com um botão e um atalho próprios.
 
 Se o áudio ficar mudo ao conectar de novo
-Isso é uma falha conhecida do Windows no receptor de áudio Bluetooth. O Windows diz que conectou, mas o som não começa a transmitir.
-A versão 0.1.11 já faz sozinha o conserto: depois da primeira conexão, ela fecha e abre de novo uma vez, sem falar nada no meio, para acordar o som. Além disso, ao reconectar ela espera um momento depois de desconectar, antes de conectar de novo. No final, o status diz só o nome do celular e conectado. Por exemplo: "iPhone conectado".
+Isso é uma falha conhecida do Windows no receptor de áudio Bluetooth. O Windows diz que conectou, mas o som não começa a transmitir, porque a sessão de áudio antiga ficou presa e a conexão nova agarrou essa sessão velha.
+O que fazer: pressione Alt mais E para Reconectar, duas ou três vezes se precisar. Geralmente o som volta na segunda ou terceira tentativa. Se mesmo assim não voltar, desligue o Bluetooth e ligue de novo em Configurações, Bluetooth e dispositivos, no Windows, e conecte de novo.
+Estamos trabalhando para resolver isso. Quando sair a correção, o programa vai avisar sozinho, pela atualização automática.
 
 O que o programa não faz
 - Não atende chamadas de telefone.
@@ -91,12 +111,15 @@ A lista continua navegável mesmo quando conectado, com Tab e com as setas.
 Reconectar automaticamente
 Se marcar a caixa "Reconectar automaticamente ao abrir", o programa tenta conectar sozinho ao último aparelho usado, quando abrir.
 
+Atualização automática
+Ao abrir, o programa olha no GitHub se saiu uma versão nova. Se tiver, ele pergunta: "Nova versão disponível. Deseja atualizar agora?" Nada é baixado sem você aceitar. Se você disser não, o programa abre normal e pergunta de novo outro dia. Se você aceitar, ele baixa a atualização, mostrando o progresso no status, depois fecha, troca os arquivos do programa e abre de novo, sozinho. O download é pequeno, só os arquivos do programa, sem o instalador do .NET. Suas configurações, como o último aparelho e o reconectar automático, ficam guardadas num arquivo separado e não se perdem. Se não tiver internet, o programa só abre normal.
+
 Problemas comuns
 - O programa não abre e pede o .NET: instale o arquivo windowsdesktop-runtime-8.0.34-win-x64.exe, no passo 1.
 - O celular não aparece na lista: confira se ele está pareado e conectado ao PC no Ajustes ou Configurações, Bluetooth do celular, e pressione Alt mais A para atualizar a lista.
-- Conectou, mas não sai som: pressione Alt mais E para Reconectar. Confira também o volume do celular e do computador.
+- Conectou, mas não sai som: pressione Alt mais E para Reconectar, duas ou três vezes se precisar, geralmente o som volta na segunda ou terceira tentativa. Se não voltar, desligue e ligue o Bluetooth em Configurações, Bluetooth e dispositivos, no Windows, e conecte de novo. Confira também o volume do celular e do computador.
 - O Windows mostrou "O Windows protegeu o PC": clique em "Mais informações" e depois em "Executar mesmo assim".
 
-Versão 0.1.11, 28 de dezembro de 2026.
+Versão 0.1.16, 28 de dezembro de 2026.
 Criado por Alex Oliveira.
 Programa gratuito, feito para a comunidade de pessoas cegas e com baixa visão.

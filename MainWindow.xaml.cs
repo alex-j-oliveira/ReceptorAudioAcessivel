@@ -108,12 +108,15 @@ public partial class MainWindow : Window
     // programa mede o nível de som da saída padrão. Se o nível
     // ficar abaixo deste limite, é o mudo — o teste da 0.1.25
     // mostrou 0,00 na tentativa muda e 0,40 na que funcionou.
-    // Aí ele tenta de novo sozinho, no máximo 1 vez por ação
+    // Aí ele tenta de novo sozinho, no máximo 2 vezes por ação
     // de conexão (versão 0.1.27: era 2 vezes, virou 1 para o
-    // ciclo ficar mais rápido), e para assim que o som aparecer.
-    // Se não der para ler o medidor, não tenta nada.
+    // ciclo ficar mais rápido com a medida curta; versão
+    // 0.1.34: voltou a 2, a pedido do Alex, que achou melhor
+    // com duas, mantendo a medida curta), e para assim que o
+    // som aparecer. Se não der para ler o medidor, não tenta
+    // nada.
     private const float LimiteNivelMudo = 0.02f;
-    private const int MaxTentativasAutomaticas = 1;
+    private const int MaxTentativasAutomaticas = 2;
 
     // Quantas tentativas automáticas já foram feitas na ação de
     // conexão atual. Zera a cada conexão pedida pelo usuário (ou
@@ -132,6 +135,12 @@ public partial class MainWindow : Window
     // Verdadeiro quando o fechamento limpo já começou, para o
     // segundo Close não cancelar o fechamento de novo.
     private bool _cleanCloseStarted;
+
+    // Segunda tentativa da reconexão automática ao abrir,
+    // versão 0.1.34: verdadeiro quando a verificação da segunda
+    // tentativa já rodou nesta sessão. Ela só roda uma vez por
+    // abertura, nunca em laço.
+    private bool _tentativaInicialExtraFeita;
 
     // Registro em memória para o gerador de logs da versão
     // 0.1.18: tentativas de conexão com hora e resultado,
@@ -468,6 +477,12 @@ public partial class MainWindow : Window
             }
         }
 
+        // Segunda tentativa da reconexão automática ao abrir,
+        // versão 0.1.34: roda em segundo plano, sem travar a
+        // tela, e só tenta de novo se o programa continuar
+        // desconectado depois da primeira tentativa.
+        _ = VerificarReconexaoInicialAsync();
+
         // Atualização automática, versão 0.1.13: depois da lista
         // carregar, olha no GitHub se saiu uma versão nova.
         await VerificarAtualizacaoAsync();
@@ -485,6 +500,117 @@ public partial class MainWindow : Window
                 _config.MostrarDicaInicial = false;
                 SaveConfig();
             }
+        }
+    }
+
+    // Segunda tentativa da reconexão automática ao abrir,
+    // versão 0.1.34: depois de abrir, se a reconexão automática
+    // estiver ligada e houver um último aparelho guardado, mas
+    // o programa continuar desconectado, tenta conectar uma
+    // vez só, e nunca mais nesta sessão.
+    //
+    // Por que ela existe: ao abrir logo depois de uma
+    // atualização, o programa pode não reconectar e ficar
+    // mudo sem avisar nada. O caminho da primeira tentativa
+    // tem três saídas silenciosas: se o último aparelho não
+    // estiver na lista recém-carregada (o Windows ainda pode
+    // estar desfazendo a sessão antiga e a lista vir
+    // incompleta), não há tentativa nenhuma; se a conexão não
+    // puder ser criada ou abrir, só fica o status; e se a
+    // conexão abrir e o sistema fechar ela logo depois, o
+    // _connection volta a nulo e ninguém tenta de novo. A
+    // tentativa automática de áudio (0.1.26/0.1.27) não ajuda
+    // nesses casos, porque ela só roda depois de uma conexão
+    // bem-sucedida. Esta verificação cobre os três: espera
+    // 10 segundos depois da primeira tentativa terminar (ou
+    // depois da lista carregar, se não houve primeira
+    // tentativa), confere se continua desconectado e tenta
+    // uma vez só, pelo mesmo ConnectAsync de sempre.
+    //
+    // Regras: não tenta se o usuário desconectou (Alt+D) ou
+    // fechou o programa (Alt+F4) no meio da espera; não tenta
+    // se já conectou (sozinho ou pelo usuário); não tenta se
+    // uma conexão estiver em andamento; não tenta se a
+    // reconexão automática estiver desligada ou não houver
+    // último aparelho guardado. Se o aparelho não estiver na
+    // lista, atualiza a lista uma vez antes de desistir, para
+    // o caso de a primeira lista ter vindo incompleta.
+    private async Task VerificarReconexaoInicialAsync()
+    {
+        try
+        {
+            if (!_config.AutoReconnect || string.IsNullOrEmpty(_config.LastDeviceId))
+            {
+                return;
+            }
+            if (_tentativaInicialExtraFeita)
+            {
+                return;
+            }
+            _tentativaInicialExtraFeita = true;
+
+            // Espera 10 segundos depois da primeira tentativa
+            // terminar, em passos de meio segundo, para parar
+            // em silêncio se o usuário desconectar ou fechar
+            // no meio da espera (mesmo padrão da medida de
+            // nível da 0.1.25).
+            for (int i = 0; i < 20; i++)
+            {
+                await Task.Delay(500);
+                if (_cleanCloseStarted || _desconectarPedido)
+                {
+                    return;
+                }
+            }
+
+            // Se já conectou, se uma conexão estiver em
+            // andamento, ou se o usuário pediu para desconectar
+            // ou fechar durante a espera, não há nada a fazer.
+            if (_cleanCloseStarted || _desconectarPedido || _connection != null || _isConnecting)
+            {
+                return;
+            }
+
+            // Procura o último aparelho na lista de novo. Se
+            // não estiver lá, atualiza a lista uma vez: ao
+            // abrir logo depois de uma atualização, a primeira
+            // lista pode ter vindo incompleta e o aparelho pode
+            // aparecer agora.
+            PairedDevice? lastDevice = DevicesListBox.Items
+                .OfType<PairedDevice>()
+                .FirstOrDefault(d => d.Id == _config.LastDeviceId);
+            if (lastDevice == null)
+            {
+                await RefreshDeviceListAsync();
+                if (_cleanCloseStarted || _desconectarPedido || _connection != null || _isConnecting)
+                {
+                    return;
+                }
+                lastDevice = DevicesListBox.Items
+                    .OfType<PairedDevice>()
+                    .FirstOrDefault(d => d.Id == _config.LastDeviceId);
+            }
+            if (lastDevice == null)
+            {
+                Registrar("Segunda tentativa de reconexão ao abrir cancelada: último aparelho não está na lista.");
+                return;
+            }
+
+            // Segunda e última tentativa de reconexão ao abrir.
+            // É uma tentativa automática: não limpa o pedido de
+            // desconectar. Mas zera o contador da tentativa de
+            // áudio, para esta conexão ter a sua própria
+            // tentativa automática quando o som ficar mudo,
+            // como qualquer outra ação de conexão.
+            Registrar("Reconexão automática ao abrir não conectou. Tentando de novo (segunda tentativa).");
+            SetStatus("Tentando conectar de novo...");
+            DevicesListBox.SelectedItem = lastDevice;
+            _tentativasAutomaticas = 0;
+            await ConnectAsync(lastDevice, "segunda tentativa de reconexão automática ao abrir", tentativaAutomatica: true);
+        }
+        catch
+        {
+            // A verificação nunca pode travar o programa.
         }
     }
 
@@ -1119,7 +1245,7 @@ public partial class MainWindow : Window
             "4. Pressione Alt mais C para Conectar, ou Enter na lista.\n" +
             "5. Se a caixa 'Reconectar automaticamente ao abrir' estiver marcada, é só aguardar que o programa conecta sozinho ao último aparelho usado, sem apertar nada.\n" +
             "6. Toque uma música no celular. O som vai sair nas caixas do computador.\n" +
-            "7. Se o áudio ficar mudo, o programa tenta sozinho até uma vez, e o som geralmente volta sem você apertar nada. Se mesmo assim não voltar, pressione Alt mais E para Reconectar.\n" +
+            "7. Se o áudio ficar mudo, o programa tenta sozinho até duas vezes, e o som geralmente volta sem você apertar nada. Se mesmo assim não voltar, pressione Alt mais E para Reconectar.\n" +
             "8. Para desconectar, pressione Alt mais D. Para fechar o programa, desconecte primeiro e depois feche com Alt mais F4.\n\n" +
             "Os detalhes completos estão no arquivo Leia-me.txt, na pasta do programa.");
     }

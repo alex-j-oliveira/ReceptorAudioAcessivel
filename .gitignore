@@ -1,0 +1,29 @@
+# Saídas de compilação
+bin/
+obj/
+
+# Pastas de publicação
+publish*/
+dist/
+
+# Arquivos do Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Arquivos temporários do Visual Studio
+*.aps
+*.ncb
+*.opensdf
+*.sdf
+*.cache
+*.pidb
+*.psess
+*.vsp
+*.vspx
+*.sap
+
+# Logs
+*.log

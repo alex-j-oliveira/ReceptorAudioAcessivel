@@ -1,0 +1,148 @@
+<Window x:Class="ReceptorAudioAcessivel.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Receptor de Áudio Bluetooth - Acessível"
+        Height="540" Width="580"
+        MinHeight="480" MinWidth="480"
+        WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Window.Resources>
+        <!-- Foco visivel: contorno preto tracejado, sem depender so de cor. -->
+        <Style x:Key="HighVisibilityFocusVisual">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Rectangle Margin="-3" Stroke="Black" StrokeThickness="2" StrokeDashArray="2 2" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Menu, versão 0.1.20: Alt abre o menu, setas navegam.
+             Os itens não têm letras de acesso, para o leitor de
+             tela anunciar só o nome do item. F1 e F2 continuam
+             como atalhos para a lista de atalhos e o guia de uso. -->
+        <Menu DockPanel.Dock="Top"
+              AutomationProperties.Name="Menu do programa">
+            <MenuItem Header="Menu">
+                <MenuItem Header="Lista de atalhos: F1"
+                          Click="AtalhosMenuItem_Click" />
+                <MenuItem Header="Guia de uso: F2"
+                          Click="GuiaMenuItem_Click" />
+                <Separator />
+                <MenuItem Header="Verificar atualização"
+                          Click="VerificarAtualizacaoMenuItem_Click" />
+                <MenuItem Header="Gerar Logs"
+                          Click="GerarLogsMenuItem_Click" />
+                <Separator />
+                <MenuItem Header="Colabore conosco..."
+                          Click="ColaboreMenuItem_Click" />
+                <MenuItem Header="Projeto no GitHub"
+                          Click="GitHubMenuItem_Click" />
+                <Separator />
+                <MenuItem Header="Sobre..."
+                          Click="SobreMenuItem_Click" />
+            </MenuItem>
+        </Menu>
+
+        <!-- Layout linear, de cima para baixo, na ordem de leitura e de Tab. -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16" Orientation="Vertical">
+
+            <TextBlock FontSize="20" FontWeight="Bold" TextWrapping="Wrap"
+                       Text="Receptor de Áudio Bluetooth" />
+            <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
+                       Text="Versão 0.1.33" />
+            <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
+                       Text="Criado por Alex Oliveira" />
+            <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
+                       Text="Use o computador como caixa de som do celular, por Bluetooth." />
+
+            <TextBlock Margin="0,16,0,0" TextWrapping="Wrap"
+                       Text="Como funciona: primeiro pareie o celular em Configurações, Bluetooth. Depois, no celular, em Ajustes ou Configurações, Bluetooth, toque no nome do computador para conectar o celular ao PC. Só então abra este programa, escolha o aparelho na lista e pressione Conectar, ou Enter na lista. Toque uma música no celular e o som vai sair nas caixas do computador. Pressione Alt para abrir o menu, F1 para ver as teclas de atalho e F2 para o guia de uso." />
+
+            <TextBlock Margin="0,16,0,4" FontWeight="SemiBold"
+                       Text="Aparelhos pareados:" />
+            <ListBox x:Name="DevicesListBox"
+                     Height="160"
+                     TabIndex="0"
+                     SelectionChanged="DevicesListBox_SelectionChanged"
+                     MouseDoubleClick="DevicesListBox_MouseDoubleClick"
+                     KeyDown="DevicesListBox_KeyDown"
+                     FocusVisualStyle="{StaticResource HighVisibilityFocusVisual}"
+                     AutomationProperties.Name="Aparelhos Bluetooth pareados"
+                     AutomationProperties.HelpText="Use as setas para cima e para baixo para escolher um aparelho. Pressione Enter na lista ou Alt mais C para conectar ao aparelho escolhido. A lista mostra só aparelhos já pareados com este computador.">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding DisplayName}"
+                                   AutomationProperties.Name="{Binding DisplayName}" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Button x:Name="RefreshButton"
+                    Margin="0,12,0,0" Padding="10,8"
+                    TabIndex="1"
+                    Content="_Atualizar lista"
+                    Click="RefreshButton_Click"
+                    FocusVisualStyle="{StaticResource HighVisibilityFocusVisual}"
+                    AutomationProperties.Name="Atualizar lista de aparelhos pareados"
+                    AutomationProperties.HelpText="Atualiza a lista de aparelhos Bluetooth já pareados. Atalho: Alt mais A." />
+
+            <Button x:Name="ConnectButton"
+                    Margin="0,8,0,0" Padding="10,8"
+                    TabIndex="2"
+                    Content="_Conectar"
+                    Click="ConnectButton_Click"
+                    FocusVisualStyle="{StaticResource HighVisibilityFocusVisual}"
+                    AutomationProperties.Name="Conectar ao aparelho escolhido"
+                    AutomationProperties.HelpText="Conecta ao aparelho escolhido na lista e deixa o computador pronto para receber o áudio do celular. Atalho: Alt mais C." />
+
+            <Button x:Name="DisconnectButton"
+                    Margin="0,8,0,0" Padding="10,8"
+                    TabIndex="3"
+                    Content="_Desconectar"
+                    IsEnabled="False"
+                    Click="DisconnectButton_Click"
+                    FocusVisualStyle="{StaticResource HighVisibilityFocusVisual}"
+                    AutomationProperties.Name="Desconectar do aparelho"
+                    AutomationProperties.HelpText="Desconecta do aparelho e para de receber o áudio do celular. Atalho: Alt mais D." />
+
+            <Button x:Name="ReconnectButton"
+                    Margin="0,8,0,0" Padding="10,8"
+                    TabIndex="4"
+                    Content="R_econectar"
+                    Click="ReconnectButton_Click"
+                    FocusVisualStyle="{StaticResource HighVisibilityFocusVisual}"
+                    AutomationProperties.Name="Reconectar ao aparelho escolhido"
+                    AutomationProperties.HelpText="Desconecta e conecta de novo ao aparelho escolhido, sem reiniciar o Bluetooth. Use se o áudio ficar mudo. Atalho: Alt mais E." />
+
+            <CheckBox x:Name="AutoReconnectCheckBox"
+                      Margin="0,16,0,0" Padding="4"
+                      TabIndex="5"
+                      Content="Reconectar automaticamente ao abrir"
+                      Checked="AutoReconnectCheckBox_Changed"
+                      Unchecked="AutoReconnectCheckBox_Changed"
+                      FocusVisualStyle="{StaticResource HighVisibilityFocusVisual}"
+                      AutomationProperties.Name="Reconectar automaticamente ao abrir"
+                      AutomationProperties.HelpText="Quando marcada, o programa tenta conectar sozinho ao último aparelho usado, ao abrir." />
+
+            <TextBlock Margin="0,16,0,0" FontWeight="SemiBold"
+                       Text="Status da conexão:" />
+            <TextBlock x:Name="StatusTextBlock"
+                       Margin="0,4,0,0" TextWrapping="Wrap"
+                       Text="Status: Desconectado."
+                       AutomationProperties.LiveSetting="Polite" />
+
+            <TextBlock Margin="0,16,0,0" TextWrapping="Wrap"
+                       Text="Limite: este programa recebe só áudio, como música e vídeo. Não atende chamadas e não controla play e pause no celular." />
+
+            <TextBlock Margin="0,16,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
+                       Text="Criado por Alex Oliveira, para a comunidade de pessoas cegas e com baixa visão." />
+
+        </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

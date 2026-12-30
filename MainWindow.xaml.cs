@@ -1334,11 +1334,6 @@ public partial class MainWindow : Window
         return string.Join(Environment.NewLine, linhas);
     }
 
-    private void ColaboreMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        Dialogos.MostrarColabore(this, "");
-    }
-
     private void GitHubMenuItem_Click(object sender, RoutedEventArgs e)
     {
         try

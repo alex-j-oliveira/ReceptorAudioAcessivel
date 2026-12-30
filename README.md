@@ -1,5 +1,5 @@
 Receptor de Áudio Bluetooth - Acessível
-Versão 0.1.17
+Versão 0.1.33
 Criado por Alex Oliveira
 Leia-me - Como instalar e usar
 
@@ -11,7 +11,55 @@ Não precisa de internet para usar, só para baixar.
 
 Aviso importante: o áudio pode ficar mudo ao conectar
 Às vezes o programa diz que conectou, por exemplo "iPhone conectado", mas o som não sai nas caixas do computador. Isso acontece porque o Windows deixa presa a sessão de áudio antiga, e a conexão nova agarra essa sessão velha. É um problema conhecido do Windows, não é o celular.
-O que fazer: pressione Alt mais E para Reconectar. Geralmente o som volta na segunda ou terceira tentativa. Se mesmo assim não voltar, desligue o Bluetooth e ligue de novo em Configurações, Bluetooth e dispositivos, no Windows, e conecte de novo. Estamos trabalhando para resolver isso, e quando sair a correção o programa vai avisar sozinho, pela atualização automática.
+O que fazer: agora o programa tenta sozinho até uma vez quando percebe que está mudo, e o som geralmente volta sem você apertar nada. Se mesmo assim não voltar, pressione Alt mais E para Reconectar. Se ainda não voltar, desligue o Bluetooth e ligue de novo em Configurações, Bluetooth e dispositivos, no Windows, e conecte de novo. Estamos trabalhando para resolver isso, e quando sair a correção o programa vai avisar sozinho, pela atualização automática.
+
+O que mudou na versão 0.1.33
+Guia de uso (F2): agora o guia diz que, se a caixa "Reconectar automaticamente ao abrir" estiver marcada, é só aguardar que o programa conecta sozinho ao último aparelho usado, sem apertar nada. Só o texto do guia mudou, nada no funcionamento do programa. O código-fonte do programa agora é público neste repositório, sob a licença GPL-3.0 (arquivo LICENSE).
+
+O que mudou na versão 0.1.32
+Corrigido: as janelas da lista de atalhos (F1) e do guia de uso (F2) voltaram a ser uma lista, como na 0.1.30. A versão 0.1.31 tinha trocado a lista por um campo de edição só de leitura, mas o foco não chegava no campo e as setas só repetiam o título da janela, sem andar pelas linhas. A lista funciona: as setas andam de linha em linha, e o leitor de tela anuncia a linha e a posição dela ("item de lista X de 11"), que é o comportamento normal dele numa lista.
+
+O que mudou na versão 0.1.31
+Mudança nas janelas da lista de atalhos (F1) e do guia de uso (F2): o texto agora está num campo de edição só de leitura, igual ao campo de leitura do Open Bible, em vez de numa lista. Com isso o leitor de tela lê só a linha quando você aperta as setas, sem anunciar a posição ("item de lista X de 11"). Nada é editado nesse campo, ele é só para ler. As setas andam de linha em linha, o botão OK continua lá (Enter fecha, Esc também fecha), e as linhas compridas agora quebram dentro da janela, sem barra de rolagem para o lado.
+
+O que mudou na versão 0.1.30
+Corrigido: as janelas da lista de atalhos (F1) e do guia de uso (F2) voltaram a ser como na 0.1.27. A tentativa de tirar o anúncio da posição nas duas versões anteriores (0.1.28 e 0.1.29) quebrou essas janelas nas duas vezes, então a tentativa foi abandonada e a posição volta a ser anunciada, como antes.
+
+O que mudou na versão 0.1.29
+Corrigido: a tentativa da versão 0.1.28 de tirar o anúncio da posição nas janelas da lista de atalhos (F1) e do guia de uso (F2) fazia o programa fechar ao abrir essas janelas, quando o leitor de tela perguntava sobre a lista. Agora o programa só tenta tirar a posição quando dá para fazer isso com segurança; se não der, ele volta a anunciar a posição como na 0.1.27, mas o F1 e o F2 abrem e funcionam normalmente.
+
+O que mudou na versão 0.1.28
+Tentativa: nas janelas da lista de atalhos (F1) e do guia de uso (F2), o leitor de tela anunciava a posição de cada linha na lista, por exemplo "item de lista 2 de 12". Agora a lista não informa mais a posição, então o leitor de tela deve anunciar só o texto de cada linha. Se ele continuar falando o número, é o leitor de tela que conta sozinho, e não dá para tirar.
+
+O que mudou na versão 0.1.27
+A tentativa automática ficou mais rápida. Depois de conectar, o programa mede o nível de som da saída padrão 3 vezes, em vez de 5, e para de medir assim que o som aparecer, sem esperar as medidas restantes. E agora ele tenta de novo sozinho só uma vez quando percebe que está mudo, em vez de duas. No total, o ciclo de tentativas ficou bem mais curto. Se essa única tentativa não resolver, ele deixa a conexão como está e avisa no status para tentar de novo com Alt mais E.
+
+O que mudou na versão 0.1.26
+Novidade: tentativa automática quando o áudio fica mudo. Depois de conectar, o programa mede o nível de som da saída padrão, e se estiver em zero com o celular tocando, ele desconecta e conecta de novo sozinho, até duas vezes, e para assim que o som voltar. Se não der para ler o medidor, ou se as duas tentativas não resolverem, ele deixa a conexão como está e avisa no status para tentar de novo com Alt mais E. Isso só funciona quando o celular já está tocando ao conectar: se não tiver nada tocando, o nível fica em zero mesmo com tudo certo.
+
+O que mudou na versão 0.1.25
+Ajuste no diagnóstico: a medida do nível de som da versão 0.1.24 lia 0,54, 0,55 e 0,55 nas três tentativas, valores quase iguais que podiam ser só a voz do leitor de tela anunciando "iPhone conectado" logo depois de conectar, e não a música do celular. Isso acontece porque o medidor lê todo o som da saída padrão, inclusive o anúncio do leitor de tela. Agora o programa espera 3 segundos depois de conectar, para o anúncio terminar, e só então mede o nível de som 5 vezes e registra o maior valor. Assim a medida passa a refletir só a música do celular: se o celular está tocando e o nível fica em zero, o áudio não está chegando na saída. Nada mudou na conexão em si, só no registro: é o próximo passo da investigação do áudio mudo.
+
+O que mudou na versão 0.1.24
+Mudança no diagnóstico: o registro de logs da versão 0.1.23 mostrou uma resposta decisiva — a lista completa de pontos de áudio do Windows é igual antes e depois de conectar o iPhone, e nenhum ponto se chama iPhone. Ou seja, o iPhone não cria um ponto de áudio no Windows: o som do celular vai direto para a saída de som padrão do computador. Por isso o programa não procura mais o ponto do iPhone, e o nível de som agora é medido na saída padrão: depois de conectar, ele lê o nível de som da saída padrão 5 vezes e registra o maior valor. Se o celular está tocando e o nível fica em zero, o áudio não está chegando na saída, e o log mostra isso na hora. A lista completa de pontos continua no log, mas só ao abrir o programa, porque ela não muda ao conectar, e o log ficou mais curto. Nada mudou na conexão em si, só no registro: é o próximo passo da investigação do áudio mudo.
+
+O que mudou na versão 0.1.23
+Novidade no diagnóstico: o registro de logs agora lista todos os pontos de áudio do Windows, de saída e de entrada, com o nome, o estado e o código de cada um, ao abrir o programa e depois de cada conexão. Na versão 0.1.22, o ponto do iPhone não aparecia entre os pontos de saída, mesmo com o iPhone conectado, então não dava para ler o estado nem o nível de som dele. Agora o log mostra todos os pontos, para descobrir como o ponto do iPhone se chama de verdade e se ele é de saída ou de entrada. Depois de conectar, o log também registra de novo qual é a saída de som padrão do Windows, para ver se conectar o aparelho muda a saída padrão. Nada mudou na conexão em si, só no registro: é o próximo passo da investigação do áudio mudo.
+
+O que mudou na versão 0.1.22
+Corrigido: o diagnóstico da versão 0.1.21 procurava o ponto de áudio no lugar errado e não conseguia ler nada: todo o log vinha como "não foi possível ler". Os códigos que o programa usa para conectar não são os códigos do ponto de áudio do Windows, então o diagnóstico não achava o ponto. Agora ele procura o ponto de áudio de verdade pelo nome do aparelho, por exemplo "iPhone", e consegue ler o estado dele e o nível de som depois de conectar. O resto do log continua igual: o que pediu cada conexão, os pontos considerados, qual ponto foi usado e quanto tempo a conexão levou. Nada mudou na conexão em si, só no diagnóstico.
+
+O que mudou na versão 0.1.21
+Novidade: o registro de logs ficou mais completo, para investigar o áudio mudo. Agora cada tentativa de conexão registra o que pediu a conexão (abertura do programa, Alt mais E, Alt mais C, Enter ou duplo clique), os pontos de áudio considerados com o estado de cada um no Windows, qual ponto foi usado e quanto tempo a conexão levou. Depois de conectar, o programa lê o nível de som do ponto usado, 5 vezes, e registra o maior valor: se o celular está tocando e o nível fica em zero, o áudio não está chegando no ponto. Ao abrir, também registra qual é a saída de som padrão do Windows. Nada mudou na conexão em si, só no registro: é um diagnóstico para descobrir por que o áudio fica mudo.
+
+O que mudou na versão 0.1.20
+Corrigido: nas janelas da lista de atalhos (F1) e do guia de uso (F2), a tentativa da versão 0.1.19 não funcionou: as setas só repetiam o título da janela. Agora o texto está numa lista, uma linha por item, e as setas andam de linha em linha, com o leitor de tela anunciando cada uma. O botão OK continua lá (Enter fecha, Esc também fecha). Os itens do menu não têm mais letras de atalho, então o leitor de tela anuncia só o nome do item, sem a letra. E no Colabore conosco, o botão Copiar chave Pix não anuncia mais a palavra retorno.
+
+O que mudou na versão 0.1.19
+Corrigido: nas janelas da lista de atalhos (F1) e do guia de uso (F2), agora dá para ler o texto linha por linha com as setas do teclado, e cada janela tem um botão OK (Enter fecha, Esc também fecha). O menu também ficou mais curto: agora os itens são só "Lista de atalhos: F1", "Guia de uso: F2", "Verificar atualização", "Gerar Logs", "Colabore conosco...", "Projeto no GitHub" e "Sobre...", sem as descrições longas que o leitor de tela lia depois do nome.
+
+O que mudou na versão 0.1.18
+Novidade: menu no topo da janela. Pressione Alt para abrir o menu e use as setas para navegar. O menu tem: teclas de atalho (também no F1), guia de uso (também no F2), verificar atualização, gerar logs, colabore conosco, abrir a página do projeto no GitHub e sobre. Ao abrir o programa, aparece uma mensagem falando do F1 e do F2, com uma caixa para não mostrar mais, se você quiser. A verificação de atualização também pode ser feita a qualquer hora pelo menu, e ela avisa o resultado: se já estiver na versão mais recente, se não deu para verificar, ou se tem uma versão nova. O gerador de logs salva um arquivo com a versão do programa, a versão do Windows, a lista de aparelhos e o registro das conexões, para ajudar a resolver problemas.
 
 O que mudou na versão 0.1.17
 Corrigido: a atualização automática não funcionava. O programa passava o endereço da pasta com uma aspa no fim, e o ajudante parava com erro de sintaxe. Agora o endereço é passado do jeito certo, o ajudante não tenta mais trocar os próprios arquivos, e o programa abre de novo mesmo se algum arquivo falhar. Importante: quem está na 0.1.16 precisa instalar a 0.1.17 extraindo o ZIP por cima da pasta do programa, porque o atualizador quebrado da 0.1.16 não consegue trazer ela sozinho. A partir da 0.1.17, a atualização automática volta a funcionar.
@@ -81,6 +129,9 @@ Passo 5 - Conectar e ouvir
 5. Toque uma música no celular. O som vai sair nas caixas do computador.
 
 Atalhos do teclado
+- Alt: abrir o menu.
+- F1: mostrar a lista de teclas de atalho.
+- F2: mostrar o guia de uso.
 - Alt mais A: Atualizar lista.
 - Alt mais C: Conectar ao aparelho escolhido.
 - Alt mais D: Desconectar.
@@ -115,7 +166,7 @@ Reconectar automaticamente
 Se marcar a caixa "Reconectar automaticamente ao abrir", o programa tenta conectar sozinho ao último aparelho usado, quando abrir.
 
 Atualização automática
-Ao abrir, o programa olha no GitHub se saiu uma versão nova. Se tiver, ele pergunta: "Nova versão disponível. Deseja atualizar agora?" Nada é baixado sem você aceitar. Se você disser não, o programa abre normal e pergunta de novo outro dia. Se você aceitar, ele baixa a atualização, mostrando o progresso no status, depois fecha, troca os arquivos do programa e abre de novo, sozinho. O download é pequeno, só os arquivos do programa, sem o instalador do .NET. Suas configurações, como o último aparelho e o reconectar automático, ficam guardadas num arquivo separado e não se perdem. Se não tiver internet, o programa só abre normal.
+Ao abrir, o programa olha no GitHub se saiu uma versão nova. Se tiver, ele pergunta: "Nova versão disponível. Deseja atualizar agora?" Nada é baixado sem você aceitar. Se você disser não, o programa abre normal e pergunta de novo outro dia. Se você aceitar, ele baixa a atualização, mostrando o progresso no status, depois fecha, troca os arquivos do programa e abre de novo, sozinho. O download é pequeno, só os arquivos do programa, sem o instalador do .NET. Suas configurações, como o último aparelho e o reconectar automático, ficam guardadas num arquivo separado e não se perdem. Se não tiver internet, o programa só abre normal. Você também pode verificar a qualquer hora pelo menu, em Verificar atualização. Nesse caso o programa avisa o resultado: se já estiver na versão mais recente, se não deu para verificar, ou se tem uma versão nova.
 
 Problemas comuns
 - O programa não abre e pede o .NET: instale o arquivo windowsdesktop-runtime-8.0.34-win-x64.exe, no passo 1.
@@ -123,6 +174,6 @@ Problemas comuns
 - Conectou, mas não sai som: pressione Alt mais E para Reconectar, duas ou três vezes se precisar, geralmente o som volta na segunda ou terceira tentativa. Se não voltar, desligue e ligue o Bluetooth em Configurações, Bluetooth e dispositivos, no Windows, e conecte de novo. Confira também o volume do celular e do computador.
 - O Windows mostrou "O Windows protegeu o PC": clique em "Mais informações" e depois em "Executar mesmo assim".
 
-Versão 0.1.17, 28 de dezembro de 2026.
+Versão 0.1.22, 29 de dezembro de 2026.
 Criado por Alex Oliveira.
 Programa gratuito, feito para a comunidade de pessoas cegas e com baixa visão.

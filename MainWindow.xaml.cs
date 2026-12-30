@@ -286,7 +286,12 @@ public partial class MainWindow : Window
     // medida mostrar som (acima do limite), sem esperar as
     // restantes — isso só encurta uma medida que já deu som;
     // uma medida muda (tudo zero) continua até o fim.
-    private async Task<float?> AmostrarNivelAudioAsync()
+    // Versão 0.1.37: recebe o rótulo da medida ("primeira
+    // medida" ou "medida de confirmação"), que vai no registro,
+    // e um flag dizendo se espera a voz do leitor de tela antes
+    // de medir. A confirmação não espera, porque quem chama já
+    // esperou os 4 segundos entre as duas medidas.
+    private async Task<float?> AmostrarNivelAudioAsync(string rotuloMedida, bool esperarAnuncio = true)
     {
         var conexao = _connection;
         if (conexao == null)
@@ -297,18 +302,22 @@ public partial class MainWindow : Window
         {
             // Espera a voz do leitor de tela terminar de
             // anunciar a conexão antes de começar a medir.
-            for (int i = 0; i < 6; i++)
+            // A medida de confirmação pula essa espera.
+            if (esperarAnuncio)
             {
-                await Task.Delay(500);
-                if (_connection == null || _connection != conexao)
+                for (int i = 0; i < 6; i++)
                 {
-                    return null;
+                    await Task.Delay(500);
+                    if (_connection == null || _connection != conexao)
+                    {
+                        return null;
+                    }
                 }
             }
             string? idPadrao = DiagnosticoAudio.IdPadraoRender();
             if (idPadrao == null)
             {
-                Registrar("Nível de áudio: não foi possível ler a saída padrão do Windows.");
+                Registrar($"Nível de áudio ({rotuloMedida}): não foi possível ler a saída padrão do Windows.");
                 return null;
             }
             string? nomeSaida = DiagnosticoAudio.NomeAmigavel(idPadrao);
@@ -340,10 +349,10 @@ public partial class MainWindow : Window
             }
             if (!leuAlguma)
             {
-                Registrar($"Nível de áudio na saída padrão ({rotuloSaida}): não foi possível ler o medidor.");
+                Registrar($"Nível de áudio ({rotuloMedida}) na saída padrão ({rotuloSaida}): não foi possível ler o medidor.");
                 return null;
             }
-            string texto = $"Nível de áudio na saída padrão ({rotuloSaida}): máximo {maximo:F2} (de 0 a 1).";
+            string texto = $"Nível de áudio ({rotuloMedida}) na saída padrão ({rotuloSaida}): máximo {maximo:F2} (de 0 a 1).";
             if (maximo <= LimiteNivelMudo)
             {
                 texto += " Se o celular está tocando, o áudio não está chegando na saída: mudo.";
@@ -369,6 +378,14 @@ public partial class MainWindow : Window
     // enquanto a medida está esperando, para em silêncio e
     // nunca reconecta: a conexão em curso é conferida antes de
     // tentar, e o pedido de desconectar e o fechamento também.
+    // Versão 0.1.37: quando a primeira medida mostra som, mede
+    // de novo uns 4 segundos depois para confirmar, porque a voz
+    // do leitor de tela pode entrar na primeira janela e enganar
+    // a medida (na sessão das 23:09 a primeira medida leu 0,40
+    // com o áudio mudo, e a tentativa automática nem rodou). Se
+    // a confirmação mostrar mudo, trata como mudo e tenta de
+    // novo como antes. Se as duas mostrarem som, o áudio está
+    // fluindo e nada é feito.
     private async Task VerificarAudioDepoisDeConectarAsync(PairedDevice device)
     {
         try
@@ -378,7 +395,7 @@ public partial class MainWindow : Window
             {
                 return;
             }
-            float? pico = await AmostrarNivelAudioAsync();
+            float? pico = await AmostrarNivelAudioAsync("primeira medida");
             if (!pico.HasValue)
             {
                 // Sem leitura do medidor não dá para saber se
@@ -387,8 +404,36 @@ public partial class MainWindow : Window
             }
             if (pico.Value > LimiteNivelMudo)
             {
-                // Som chegando na saída: nada a fazer.
-                return;
+                // A primeira medida mostrou som, mas pode ter
+                // sido a voz do leitor de tela na janela da
+                // medida. Espera uns 4 segundos e mede de novo
+                // para confirmar, parando em silêncio se o
+                // usuário desconectar no meio da espera.
+                for (int i = 0; i < 8; i++)
+                {
+                    await Task.Delay(500);
+                    if (_cleanCloseStarted || _desconectarPedido || _connection == null || _connection != conexao)
+                    {
+                        return;
+                    }
+                }
+                float? confirmacao = await AmostrarNivelAudioAsync("medida de confirmação", esperarAnuncio: false);
+                if (!confirmacao.HasValue)
+                {
+                    // Sem leitura na confirmação não dá para
+                    // saber se está mudo, então não tenta nada.
+                    return;
+                }
+                if (confirmacao.Value > LimiteNivelMudo)
+                {
+                    // Som chegando nas duas medidas: nada a fazer.
+                    return;
+                }
+                // A primeira medida mostrou som, mas a
+                // confirmação mostrou mudo: o som da primeira
+                // era a voz do leitor de tela. Trata como mudo.
+                Registrar("A primeira medida mostrou som, mas a medida de confirmação mostrou mudo. Tratando como mudo.");
+                pico = confirmacao;
             }
             // Mudo detectado. Confere de novo se a conexão
             // ainda é a mesma e se o usuário não pediu para

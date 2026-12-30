@@ -414,8 +414,79 @@ public partial class MainWindow : Window
         }
     }
 
+    // Versão 0.1.36: aplica os arquivos novos do ajudante que
+    // foram guardados na atualização anterior. O ajudante não
+    // consegue trocar os próprios arquivos enquanto roda, então
+    // ele guarda eles numa pasta temporária (helper-novo) e deixa
+    // um marcador (helper-novo.txt) listando eles. Ao abrir, o
+    // programa copia eles para a pasta do programa — o ajudante
+    // não está rodando agora, então nada trava. Se algum arquivo
+    // não copiar, o marcador fica com ele para tentar de novo na
+    // próxima abertura. Nada aqui pode travar a abertura: qualquer
+    // erro só fica no registro e o programa continua normal.
+    private void AplicarAtualizacaoAjudante()
+    {
+        try
+        {
+            string pastaTemp = Path.Combine(Path.GetTempPath(), "ReceptorAudioAcessivel-update");
+            string marcador = Path.Combine(pastaTemp, "helper-novo.txt");
+            string pastaNovo = Path.Combine(pastaTemp, "helper-novo");
+            if (!File.Exists(marcador))
+            {
+                return;
+            }
+            string[] arquivos = File.ReadAllLines(marcador);
+            string pastaPrograma = AppDomain.CurrentDomain.BaseDirectory;
+            var pendentes = new List<string>();
+            foreach (string linha in arquivos)
+            {
+                string nomeArquivo = linha.Trim();
+                // Só nomes simples de arquivos do ajudante, sem
+                // pastas, para nada sair da pasta do programa.
+                if (string.IsNullOrWhiteSpace(nomeArquivo)
+                    || !nomeArquivo.StartsWith("Atualizador", StringComparison.OrdinalIgnoreCase)
+                    || nomeArquivo.IndexOfAny(new[] { '/', '\\' }) >= 0
+                    || nomeArquivo.Contains("..", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                string origem = Path.Combine(pastaNovo, nomeArquivo);
+                string destino = Path.Combine(pastaPrograma, nomeArquivo);
+                if (!File.Exists(origem))
+                {
+                    Registrar($"Arquivo guardado do ajudante não encontrado: {nomeArquivo}");
+                    continue;
+                }
+                try
+                {
+                    File.Copy(origem, destino, overwrite: true);
+                    Registrar($"Ajudante atualizado: {nomeArquivo}");
+                }
+                catch
+                {
+                    pendentes.Add(nomeArquivo);
+                    Registrar($"Não consegui atualizar o ajudante ({nomeArquivo}); tento de novo na próxima abertura.");
+                }
+            }
+            if (pendentes.Count == 0)
+            {
+                try { File.Delete(marcador); } catch { }
+                try { Directory.Delete(pastaNovo, recursive: true); } catch { }
+            }
+            else
+            {
+                try { File.WriteAllLines(marcador, pendentes); } catch { }
+            }
+        }
+        catch
+        {
+            // A atualização do ajudante nunca pode travar a abertura.
+        }
+    }
+
     public MainWindow()
     {
+        AplicarAtualizacaoAjudante();
         InitializeComponent();
 
         _configPath = Path.Combine(

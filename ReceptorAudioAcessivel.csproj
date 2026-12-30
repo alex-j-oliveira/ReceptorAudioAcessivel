@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>ReceptorAudioAcessivel</AssemblyName>
+    <RootNamespace>ReceptorAudioAcessivel</RootNamespace>
+    <Version>0.1.33</Version>
+    <Description>Receptor de audio Bluetooth (A2DP) acessivel para Windows, com NVDA, JAWS e Narrador.</Description>
+    <!-- Sem pacotes NuGet e sem internet: so a API do Windows (WinRT) e o .NET 8. -->
+  </PropertyGroup>
+
+  <!-- O programa ajudante (Atualizador) é um projeto separado na
+       pasta Atualizador. Ele NÃO pode ser compilado junto com o
+       programa principal, senão o ponto de entrada do WPF é
+       ignorado e o exe não abre a janela. -->
+  <ItemGroup>
+    <Compile Remove="Atualizador\**" />
+    <None Remove="Atualizador\**" />
+  </ItemGroup>
+
+</Project>

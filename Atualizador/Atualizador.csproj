@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Atualizador</AssemblyName>
     <RootNamespace>Atualizador</RootNamespace>
-    <Version>0.1.36</Version>
+    <Version>0.1.37</Version>
     <Description>Programa ajudante da atualização do Receptor de Áudio Bluetooth acessível.</Description>
   </PropertyGroup>
 

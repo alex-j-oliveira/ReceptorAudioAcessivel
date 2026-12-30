@@ -77,11 +77,39 @@ try
     // Espera extra para o Windows soltar os arquivos.
     await Task.Delay(1000);
 
+    // Versão 0.1.36: o ajudante só esperava o pid que recebeu.
+    // Se outra cópia do programa estivesse aberta (dava para
+    // abrir duas vezes sem perceber), ela segurava os arquivos
+    // e a troca falhava nos 4 principais, três vezes seguidas —
+    // e cada tentativa abria mais uma cópia. Agora ele confere
+    // se há qualquer outra cópia aberta; se houver, cancela
+    // sem abrir o programa de novo. Nunca mata processo nenhum:
+    // matar abandonaria a sessão de Bluetooth, que é o que o
+    // fechamento limpo evita.
+    foreach (Process outro in Process.GetProcessesByName("ReceptorAudioAcessivel"))
+    {
+        if (outro.Id != pid)
+        {
+            Anotar("Há outra cópia do programa aberta. Feche todas as cópias e tente de novo.");
+            return;
+        }
+    }
+
     if (!File.Exists(caminhoZip))
     {
         Anotar($"Arquivo da atualização não encontrado: {caminhoZip}");
         return;
     }
+
+    // Versão 0.1.36: os arquivos do próprio ajudante agora são
+    // guardados numa pasta temporária, para o programa principal
+    // aplicar na próxima abertura (ver AplicarAtualizacaoAjudante
+    // no MainWindow). Antes eles eram só ignorados, então o
+    // ajudante ficava sempre na versão antiga. O marcador lista
+    // só os arquivos que foram guardados com sucesso.
+    string pastaHelperNovo = Path.Combine(pastaLog, "helper-novo");
+    string caminhoMarcador = Path.Combine(pastaLog, "helper-novo.txt");
+    var helperGuardados = new List<string>();
 
     string pastaProgramaCompleta = Path.GetFullPath(pastaPrograma);
     using ZipArchive arquivo = ZipFile.OpenRead(caminhoZip);
@@ -104,14 +132,36 @@ try
             Anotar($"Ignorado (instalador do .NET, não faz parte da atualização): {nome}");
             continue;
         }
-        // Versão 0.1.17: o ajudante não pode trocar os próprios
+        // Versão 0.1.36: o ajudante não pode trocar os próprios
         // arquivos enquanto está rodando (o Windows trava o .exe
         // e a .dll em uso); se tentasse, a atualização parava no
-        // meio e o programa não abria de novo. O ajudante quase
-        // nunca muda, então ele fica como está.
+        // meio e o programa não abria de novo. Antes eles eram
+        // só ignorados, então o ajudante ficava sempre na versão
+        // antiga. Agora eles são guardados numa pasta temporária
+        // (helper-novo) e o programa principal aplica eles na
+        // próxima abertura, quando o ajudante não está rodando
+        // (ver AplicarAtualizacaoAjudante no MainWindow). Se não
+        // der para guardar, só registra e continua: o programa
+        // atualiza do mesmo jeito, e o ajudante fica na versão
+        // antiga até a próxima atualização.
         if (nomeArquivo.StartsWith("Atualizador", StringComparison.OrdinalIgnoreCase))
         {
-            Anotar($"Ignorado (arquivo do próprio ajudante): {nome}");
+            try
+            {
+                Directory.CreateDirectory(pastaHelperNovo);
+                string guardado = Path.Combine(pastaHelperNovo, nomeArquivo);
+                using (Stream origem = entrada.Open())
+                using (FileStream destinoArquivo = File.Create(guardado))
+                {
+                    await origem.CopyToAsync(destinoArquivo);
+                }
+                helperGuardados.Add(nomeArquivo);
+                Anotar($"Guardado para atualizar na próxima abertura: {nome}");
+            }
+            catch (Exception exGuardar)
+            {
+                Anotar($"Não consegui guardar {nome} para a próxima abertura: {exGuardar.Message}");
+            }
             continue;
         }
         string destino = Path.GetFullPath(Path.Combine(pastaPrograma, nome));
@@ -125,38 +175,80 @@ try
         // programa abre de novo mesmo assim no final. Antes,
         // um arquivo só que falhasse parava tudo e o programa
         // nem abria de novo.
-        try
+        // Versão 0.1.36: tenta cada arquivo até 3 vezes, com
+        // uma espera curta entre as tentativas, para travas
+        // passageiras (por exemplo, o antivírus) não contarem
+        // como erro logo de cara.
+        bool trocado = false;
+        Exception? ultimoErro = null;
+        for (int tentativa = 1; tentativa <= 3 && !trocado; tentativa++)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
-            entrada.ExtractToFile(destino, overwrite: true);
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
+                entrada.ExtractToFile(destino, overwrite: true);
+                trocado = true;
+            }
+            catch (Exception exEntrada)
+            {
+                ultimoErro = exEntrada;
+                if (tentativa < 3)
+                {
+                    await Task.Delay(500);
+                }
+            }
+        }
+        if (trocado)
+        {
             Anotar($"Atualizado: {nome}");
         }
-        catch (Exception exEntrada)
+        else
         {
             erros++;
-            Anotar($"Não consegui atualizar {nome}: {exEntrada.Message}");
+            Anotar($"Não consegui atualizar {nome}: {ultimoErro?.Message}");
         }
     }
 
-    Anotar(erros == 0
-        ? "Arquivos trocados. Abrindo o programa de novo."
-        : $"Arquivos trocados com {erros} erro(s). Abrindo o programa de novo mesmo assim.");
-    try
+    // Versão 0.1.36: o marcador lista só os arquivos do ajudante
+    // que foram guardados com sucesso. O programa principal lê
+    // ele na próxima abertura e apaga depois de aplicar.
+    if (helperGuardados.Count > 0)
     {
-        Process.Start(new ProcessStartInfo { FileName = exePrincipal, UseShellExecute = true });
-    }
-    catch (Exception exAbrir)
-    {
-        Anotar($"Não consegui abrir o programa de novo: {exAbrir.Message}");
+        try
+        {
+            File.WriteAllLines(caminhoMarcador, helperGuardados);
+        }
+        catch (Exception exMarcador)
+        {
+            Anotar($"Não consegui escrever o marcador do ajudante: {exMarcador.Message}");
+        }
     }
 
+    // Versão 0.1.36: o programa só abre de novo quando a troca
+    // termina sem erro. Antes ele abria mesmo com erros, e como
+    // os arquivos principais não tinham sido trocados, a versão
+    // velha continuava rodando — e cada tentativa abria mais
+    // uma cópia, que travava a próxima tentativa. Com erro, o
+    // programa não abre: o usuário fecha as cópias abertas e
+    // tenta a atualização de novo.
     if (erros == 0)
     {
+        Anotar("Arquivos trocados. Abrindo o programa de novo.");
+        try
+        {
+            Process.Start(new ProcessStartInfo { FileName = exePrincipal, UseShellExecute = true });
+        }
+        catch (Exception exAbrir)
+        {
+            Anotar($"Não consegui abrir o programa de novo: {exAbrir.Message}");
+        }
+
         try { File.Delete(caminhoZip); } catch { }
         Anotar("Atualização concluída.");
     }
     else
     {
+        Anotar($"Arquivos trocados com {erros} erro(s). O programa não foi aberto de novo; feche todas as cópias do programa e tente a atualização de novo.");
         Anotar("Atualização terminada com erros; o ZIP foi mantido para diagnóstico.");
     }
 }

@@ -1,5 +1,5 @@
 Receptor de Áudio Bluetooth - Acessível
-Versão 0.1.36
+Versão 0.1.37
 Criado por Alex Oliveira
 Leia-me - Como instalar e usar
 
@@ -12,6 +12,9 @@ Não precisa de internet para usar, só para baixar.
 Aviso importante: o áudio pode ficar mudo ao conectar
 Às vezes o programa diz que conectou, por exemplo "iPhone conectado", mas o som não sai nas caixas do computador. Isso acontece porque o Windows deixa presa a sessão de áudio antiga, e a conexão nova agarra essa sessão velha. É um problema conhecido do Windows, não é o celular.
 O que fazer: agora o programa tenta sozinho até duas vezes quando percebe que está mudo, e o som geralmente volta sem você apertar nada. Se mesmo assim não voltar, pressione Alt mais E para Reconectar. Se ainda não voltar, desligue o Bluetooth e ligue de novo em Configurações, Bluetooth e dispositivos, no Windows, e conecte de novo. Estamos trabalhando para resolver isso, e quando sair a correção o programa vai avisar sozinho, pela atualização automática.
+
+O que mudou na versão 0.1.37
+Novidade: depois de conectar, o programa agora mede o som duas vezes antes de decidir. A primeira medida pode ser enganada pela voz do leitor de tela, que também sai na saída de som: na sessão das 23:09 a primeira medida leu 0,40 com o áudio mudo, e a tentativa automática nem rodou, porque o programa achou que o som estava fluindo. Agora, quando a primeira medida mostra som, o programa espera uns 4 segundos e mede de novo para confirmar. Se a confirmação mostrar mudo, ele trata como mudo e tenta de novo sozinho, até duas vezes, como antes. Se as duas medidas mostrarem som, o áudio está fluindo e nada é feito. Quando a primeira medida já mostra mudo, ele tenta de novo na hora, sem esperar a confirmação. Nada mais mudou no funcionamento do programa.
 
 O que mudou na versão 0.1.36
 Novidade: o programa agora não deixa abrir uma segunda cópia. Antes, dava para abrir o programa duas vezes sem perceber, e a segunda cópia segurava os arquivos do programa; quando o atualizador tentava trocar os arquivos, não conseguia trocar os 4 principais e a atualização falhava, e cada tentativa abria mais uma cópia. Agora, se o programa já estiver aberto e você abrir de novo, ele avisa que já está aberto e fecha sem abrir outra janela. O ajudante da atualização também ficou mais cuidadoso: antes de trocar os arquivos ele confere se há outra cópia aberta e, se houver, cancela sem abrir o programa de novo; e só abre o programa de novo quando a troca termina sem erro. Se algum arquivo estiver travado na hora, ele tenta de novo algumas vezes antes de desistir. Também: os arquivos do próprio ajudante agora são atualizados junto, na próxima abertura do programa — antes eles ficavam sempre na versão antiga. Nada mais mudou no funcionamento do programa.

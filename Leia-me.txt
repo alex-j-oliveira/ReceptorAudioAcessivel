@@ -1,5 +1,5 @@
 Receptor de Áudio Bluetooth - Acessível
-Versão 0.1.33
+Versão 0.1.34
 Criado por Alex Oliveira
 Leia-me - Como instalar e usar
 
@@ -11,7 +11,10 @@ Não precisa de internet para usar, só para baixar.
 
 Aviso importante: o áudio pode ficar mudo ao conectar
 Às vezes o programa diz que conectou, por exemplo "iPhone conectado", mas o som não sai nas caixas do computador. Isso acontece porque o Windows deixa presa a sessão de áudio antiga, e a conexão nova agarra essa sessão velha. É um problema conhecido do Windows, não é o celular.
-O que fazer: agora o programa tenta sozinho até uma vez quando percebe que está mudo, e o som geralmente volta sem você apertar nada. Se mesmo assim não voltar, pressione Alt mais E para Reconectar. Se ainda não voltar, desligue o Bluetooth e ligue de novo em Configurações, Bluetooth e dispositivos, no Windows, e conecte de novo. Estamos trabalhando para resolver isso, e quando sair a correção o programa vai avisar sozinho, pela atualização automática.
+O que fazer: agora o programa tenta sozinho até duas vezes quando percebe que está mudo, e o som geralmente volta sem você apertar nada. Se mesmo assim não voltar, pressione Alt mais E para Reconectar. Se ainda não voltar, desligue o Bluetooth e ligue de novo em Configurações, Bluetooth e dispositivos, no Windows, e conecte de novo. Estamos trabalhando para resolver isso, e quando sair a correção o programa vai avisar sozinho, pela atualização automática.
+
+O que mudou na versão 0.1.34
+Novidade: segunda tentativa da reconexão automática ao abrir. Depois de abrir, se a reconexão automática estiver ligada e houver um último aparelho guardado, mas o programa continuar desconectado, ele tenta conectar uma vez só, uns 10 segundos depois da primeira tentativa. Isso cobre o caso de abrir logo depois de uma atualização e o programa ficar mudo sem nem tentar reconectar: a primeira lista pode vir sem o aparelho, ou a conexão pode não abrir na hora, e antes não havia segunda chance. A segunda tentativa só roda uma vez por abertura, nunca em laço, e não roda se você desconectar (Alt+D), fechar o programa, já estiver conectado, ou se uma conexão estiver em andamento. Se o aparelho não estiver na lista, o programa atualiza a lista uma vez antes de tentar. Mudança também na tentativa automática de áudio: quando o som fica mudo depois de conectar, o programa agora tenta de novo sozinho até duas vezes, em vez de uma só, mantendo a medida curta. O guia de uso (F2) e o aviso sobre o mudo foram atualizados para "até duas vezes".
 
 O que mudou na versão 0.1.33
 Guia de uso (F2): agora o guia diz que, se a caixa "Reconectar automaticamente ao abrir" estiver marcada, é só aguardar que o programa conecta sozinho ao último aparelho usado, sem apertar nada. Só o texto do guia mudou, nada no funcionamento do programa. O código-fonte do programa agora é público neste repositório, sob a licença GPL-3.0 (arquivo LICENSE).
